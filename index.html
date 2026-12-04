@@ -82,6 +82,9 @@
                  To add an item you need a new image; easiest is to
                  ask Claude to rebuild the file with it.
   var CHAMPION — the end-of-season prize.
+  var PICKS    — what each monthly winner chose and the photo they
+                 shared. Put the photo in assets/picks/ and add a line
+                 for the month; it shows on that month's Past winners card.
 
   ----------------------------------------------------------------
   4. ANNOUNCE THANKS IN GOOGLE CHAT  (optional)
@@ -356,6 +359,12 @@ a{color:var(--accent)}
 .wcount{margin-left:auto; font-family:var(--mono); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink-2)}
 .wnone{font-size:12px; color:var(--ink-3); margin-top:auto; line-height:1.4}
 .wlive{font-family:var(--mono); font-size:9px; letter-spacing:.07em; text-transform:uppercase; color:var(--accent); margin-top:auto}
+.wpick{display:flex; flex-direction:column; gap:6px; margin-top:4px; text-decoration:none; color:inherit}
+.wpick .wshot{aspect-ratio:1; border-radius:calc(var(--r-m) - 4px); overflow:hidden; background:var(--card-2); border:1px solid var(--line)}
+.wpick .wshot img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .25s}
+a.wpick:hover .wshot img{transform:scale(1.05)}
+.wpick .wgift{font-size:11.5px; line-height:1.3; color:var(--ink-2)}
+.wpick .wgift b{display:block; font-family:var(--mono); font-size:9px; font-weight:400; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3); margin-bottom:2px}
 
 /* ---------- quarter strip ---------- */
 .qgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px}
@@ -798,6 +807,17 @@ a{color:var(--accent)}
     { key:"gigamax",    name:"100W Laptop Power Bank", brand:"Stuffcool · Giga Max, 25,000 mAh",
       url:"https://www.stuffcool.com/products/giga-max-smallest-25000mah-powerbank-with-100w-built-in-type-c-cable", site:"stuffcool.com" }
   ];
+
+  // What each monthly winner chose, and the photo they shared with us.
+  // Keyed by month. 'gift' is a CATALOG key (or plain text for something off
+  // the shelf); 'photo' is a file in assets/picks/. Leave 'photo' out and the
+  // shelf image is shown instead. A settled month with no entry here shows
+  // "Picking their gift".
+  var PICKS = {
+    "2026-09": { gift:"airfryer", photo:"assets/picks/2026-09.jpg" },   // Priyanka
+    "2026-10": { gift:"chair",    photo:"assets/picks/2026-10.jpg" },   // Sathvik
+    "2026-11": { gift:"airpods",  photo:"assets/picks/2026-11.jpg" }    // Sakshi
+  };
 
   var CHAMPION = {
     name:"₹50,000 Travel Allowance",
@@ -1432,11 +1452,35 @@ a{color:var(--accent)}
             body.appendChild(r);
           });
           if (state === "live") body.appendChild(el("div", "wlive", "Leading · not final"));
+          if (state === "settled") body.appendChild(pickTile(m.key));
         }
       }
       card.appendChild(body);
       box.appendChild(card);
     });
+  }
+
+  function pickTile(key){
+    var pk = PICKS[key];
+    if (!pk) return el("div", "wnone", "Picking their gift");
+    var item = null;
+    CATALOG.forEach(function(it){ if (it.key === pk.gift) item = it; });
+    var name = item ? item.name : String(pk.gift || "");
+    var src = pk.photo || (item && IMG[item.key]) || "";
+    var tile = el(pk.photo ? "a" : "div", "wpick");
+    if (pk.photo) { tile.href = pk.photo; tile.target = "_blank"; tile.rel = "noopener"; tile.title = "Open the full photo"; }
+    if (src) {
+      var shot = el("div", "wshot");
+      var img = el("img");
+      img.src = src; img.alt = name; img.loading = "lazy";
+      shot.appendChild(img);
+      tile.appendChild(shot);
+    }
+    var g = el("div", "wgift");
+    g.appendChild(el("b", null, "Picked"));
+    g.appendChild(document.createTextNode(name));
+    tile.appendChild(g);
+    return tile;
   }
 
   /* ---------------- rendering: wall ---------------- */
